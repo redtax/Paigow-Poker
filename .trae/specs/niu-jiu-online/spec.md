@@ -1,71 +1,116 @@
-# 牛九牌在线对战平台 Spec
+# 牛九牌在线对战平台 Spec (Android 原生版)
 
 ## Why
-牛九牌是中国西北地区传统扑克牌游戏，目前缺乏高质量的线上版本。本项目将其完整数字化，支持3-4人远程实时联机，P2P直连零服务器成本。
+牛九牌是中国西北地区传统扑克牌游戏，目前缺乏高质量线上版本。本项目将其完整数字化，支持3-4人远程实时联机，P2P直连零服务器成本。
 
 ## What Changes
-- 新建完整牛九牌在线对战平台项目
-- P2P直连架构（WebRTC + STUN/TURN）
-- 跨平台客户端：PC (Windows/macOS) + Android
-- 房间系统：创建/加入/预览/规则配置
-- 完整牛九牌V5规则引擎
-- 8项可配置游戏规则，房主开局前设定，开局后锁定
+- **BREAKING**：技术栈从 Unity 2022 LTS 切换为 **Kotlin + Jetpack Compose（Android 原生）**
+- **BREAKING**：平台范围缩窄为 **仅 Android**（取消 PC/Windows/macOS/iOS）
+- P2P全互联（webrtc-android DataChannel + STUN/TURN）
+- 房间系统：创建/加入/预览/规则配置，开局后锁定
+- 完整牛九牌V5规则引擎：13个核心算法 + GameConfigManager动态适配
+- 8项可配置游戏规则，含二级限制选项
+- 本地战局记录与复盘（JSON存储）
+- 国风典雅UI主题（暗金配色，Jetpack Compose 实现）
 
 ## Impact
-- Affected specs: 无（全新项目）
-- Affected code: 全新代码库
+- Affected specs: 全部（技术栈与平台范围变更）
+- Affected code: 新增 Android 工程 `niu-jiu-android/`；旧 Unity 工程 `niu-jiu-poker/` 保留作参考不再迭代
+
+---
 
 ## ADDED Requirements
 
-### Requirement: 跨平台客户端
-系统 SHALL 提供 PC (Windows/macOS) 和 Android 客户端，使用统一逻辑层，各平台适配原生UI。
+### Requirement: 技术架构
+系统 SHALL 基于 Kotlin + Jetpack Compose 构建 Android 原生应用，采用 Client-Client P2P 架构，房主即主机。
 
-#### Scenario: PC端启动游戏
-- **WHEN** 用户在PC上启动应用
-- **THEN** 显示主菜单界面（创建房间/加入房间/设置）
+| 层级 | 技术选择 | 说明 |
+|------|----------|------|
+| 语言 | Kotlin | Android 原生首选 |
+| UI框架 | Jetpack Compose + Material3 | 声明式UI，适配设计稿 |
+| 最小SDK | minSdk 26 / targetSdk 34 | 覆盖 Android 8.0+ |
+| 联机方案 | org.webrtc (webrtc-android) DataChannel | P2P直连，低延迟 |
+| NAT穿透 | STUN + TURN | STUN基础穿透，TURN中继兜底 |
+| 序列化 | kotlinx.serialization (JSON) | 消息与战局记录 |
+| 本地存储 | 应用私有目录 JSON 文件 | 战局记录 |
+| 异步 | Kotlin Coroutines + StateFlow | 状态管理与同步 |
 
-#### Scenario: Android端启动游戏
-- **WHEN** 用户在Android上启动应用
-- **THEN** 显示主菜单界面，适配移动端交互
+#### Scenario: 房主承载游戏逻辑
+- **WHEN** 房主创建房间并开始游戏
+- **THEN** 房主作为权威服务器计算所有游戏逻辑（13个算法），通过 DataChannel 广播状态
 
-### Requirement: P2P联机对战
-系统 SHALL 通过 WebRTC 实现点对点直连通信，支持 STUN/TURN 协议穿透NAT，目标延迟 <50ms。
+#### Scenario: 客机仅发送指令
+- **WHEN** 客机玩家出牌
+- **THEN** 客机发送操作指令给房主，房主验证后广播结果
 
-#### Scenario: 3人成功联机
-- **WHEN** 3名玩家通过房间码加入同一房间
-- **THEN** 建立P2P连接，所有玩家可实时同步游戏状态
+### Requirement: P2P联机通信
+系统 SHALL 通过 WebRTC DataChannel 实现 P2P 通信，三层 NAT 穿透：直连 > STUN > TURN 中继，目标延迟 <50ms。
 
-#### Scenario: NAT穿透失败回退
-- **WHEN** 直连无法建立
-- **THEN** 自动回退到TURN中继，保证连接可用
+#### Scenario: 信令交换
+- **WHEN** 房主创建房间生成8位房间码，客机输入房间码加入
+- **THEN** 双方通过信令通道（手动复制SDP/轻量信令）交换连接信息后建立 DataChannel
+
+#### Scenario: TURN 兜底
+- **WHEN** 对称 NAT 无法打洞
+- **THEN** 自动切换 TURN 中继，用户无感知
+
+#### Scenario: 心跳保活
+- **WHEN** 连接建立后
+- **THEN** 每5秒心跳，断线自动重连（最多3次）
 
 ### Requirement: 房间系统
-系统 SHALL 支持创建房间、房间预览、规则配置、加入房间功能。
-
-#### Scenario: 房主创建并配置房间
-- **WHEN** 房主创建房间并设置8项规则参数
-- **THEN** 生成房间码，其他玩家可预览规则后加入
+系统 SHALL 支持创建房间、房间预览、8项规则配置、加入房间、开局锁定。
 
 #### Scenario: 房间预览
 - **WHEN** 玩家输入房间码
-- **THEN** 显示该房间的完整规则配置，玩家确认后加入
+- **THEN** 显示房间ID、房主昵称、在线人数、8项规则配置快照
 
 #### Scenario: 规则锁定
-- **WHEN** 游戏开始后
-- **THEN** 所有规则参数不可修改
+- **WHEN** 房主点击"开始游戏"
+- **THEN** 规则配置快照冻结，整局不可修改，对局结束后重置
 
-### Requirement: 牛九牌V5规则引擎
-系统 SHALL 完整实现牛九牌V5规则体系，包括发牌、叫牌、比牌、计分全流程。
+### Requirement: 牛九牌V5规则引擎（13个核心算法）
+系统 SHALL 实现全部13个算法，纯 Kotlin 逻辑层，通过 GameConfigManager 动态适配。
 
-> **注意**：详细游戏规则、UI设计、技术方案待用户提供后补充完善。
+- **A1 CardTypeDetector**：牌型识别（单牌/对子/三张/鱼/摆/亮子/鱼亮子/摆亮子/神鱼/神摆/四道三/三道四/双龙保珠/八对十六朿），区分公母
+- **A2 GameConfigManager**：8项配置 + 快照冻结
+- **A3 EatValidator**：吃牌验证（同类型比较 + 公牛吃虎/摆吃鱼/摆亮子吃鱼亮子等跨类型规则）
+- **A4 ZhangsiChecker**：桌面牌数 + 出牌数 ≤ 16
+- **A5 QiangtouDetector**：抢头出牌权检测（四道三/三道四/双龙保珠/八对十六朿）
+- **A6 XinziCalculator**：信子值与得分计算
+- **A7 MissedEatTracker**：漏吃追踪（前不吃后不打，全程不可恢复）
+- **A8 SitianTracker**：四天不破亮追踪
+- **A9 XianpaiValidator**：掀牌验证（上家扣牌 + 桌面≤11）
+- **A10 TiepaiCalculator**：上下八贴牌计算
+- **A11 XianziBudgetSettler**：掀朿包朿信子预算结算
+- **A12 ScoreCalculator**：总分汇总
+- **A13 WinConditionChecker**：胜利判定（≥11叶朿牌，≥6叶够牌）
 
-### Requirement: 8项可配置规则
-系统 SHALL 支持8项游戏规则参数，由房主在开局前配置。
+> 牌具修正：48张 = 扑克 2~K（12个点数 × 4花色），去掉A和大小王。地眼=2、长三=3(6点)、板凳=4 ··· 天=K。
 
-> **注意**：具体8项规则定义待用户提供后补充。
+### Requirement: 8项可配置游戏规则
+| 编号 | 配置项 | 类型 | 默认值 |
+|------|--------|------|--------|
+| C1 | 神鱼神摆启用 | 开关 | 关闭 |
+| C2 | 鱼亮子与摆亮子启用 | 开关 | 关闭 |
+| C3 | 鱼亮子二级限制 | A/B | 选项A |
+| C4 | 摆亮子二级限制 | A/B | 选项A |
+| C5 | 四道三启用 | 开关 | 启用 |
+| C6 | 三道四启用 | 开关 | 启用 |
+| C7 | 双龙保珠启用 | 开关 | 启用 |
+| C8 | 八对十六朿启用 | 开关 | 启用 |
+| C8b | 八对十六朿二级限制 | A/B | 选项A |
 
-## 技术栈（待确认）
-- 网络层：WebRTC (P2P) + STUN/TURN
-- 客户端框架：待定（候选：Flutter / Unity / React Native）
-- 游戏逻辑：共享核心库（Rust WASM / C++ / Dart）
-- 信令服务：轻量WebSocket（仅用于连接建立，非游戏数据中转）
+### Requirement: 游戏流程
+扳点定座位 → 每人16张 → 头家先出 → 依次出牌/吃牌/扣牌/掀牌/贴牌 → 结算 → 下一轮。
+
+### Requirement: UI设计（国风典雅主题）
+Jetpack Compose 实现，品牌色 #B8860B 金色主色、#1A1410 深棕背景。五个核心页面：大厅、创建房间、规则配置、游戏对局、对局结算 + 战局记录列表/复盘。手牌区横向排列支持选中上浮，出牌区居中，信息区顶部。
+
+### Requirement: 本地战局记录与复盘
+每局结束自动生成 JSON 记录（元数据+配置快照+出牌序列），记录列表按日期排序、按玩家筛选，复盘详情纯文本展示，超过200局自动清理。
+
+## REMOVED Requirements
+### Requirement: 跨平台客户端（PC/Windows/macOS/iOS）
+**Reason**: 用户决策改为 Android 原生，只做 Android 端
+**Migration**: 原 Unity C# 代码（niu-jiu-poker/）保留作算法逻辑参考，Kotlin 版重写
