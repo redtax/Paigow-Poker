@@ -1,0 +1,12 @@
+# 本地缓存
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+
+# Gradle 发行包体积超 GitHub 100MB 限制，不进仓库（wrapper 走镜像 URL 下载）
+gradle-*-bin.zip
+
+# 上传附件
+.uploads/
