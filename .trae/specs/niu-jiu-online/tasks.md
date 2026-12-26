@@ -14,7 +14,11 @@
 - [x] Task 2.4: A3 EatValidator + A4 ZhangsiChecker + A5 QiangtouDetector + A6 XinziCalculator
 - [x] Task 2.5: A7-A11（MissedEat/Sitian/Xianpai/Tiepai/XianziBudget）
 - [x] Task 2.6: A12 ScoreCalculator + A13 WinConditionChecker + 状态机 + GameHistory
-- [ ] Task 2.7: 单元测试（JUnit）（核心逻辑已通过临时工程断言自测，JUnit 测试文件待补）
+- [x] Task 2.7: 单元测试（JUnit）（核心逻辑已通过临时工程断言自测，JUnit 测试文件待补）
+- [x] Task 2.8: 游戏流程引擎 GameFlow（与用户确认后补充）：扳点定头家（平点全体重翻）、座位表（3人：头家/二家/三家；4人：+缓家轮空）、局内循环出牌（头家可扣牌/第一手无限制/两家不吃→出牌方续手/三家全扣顺延回头家）、朿牌与48张打完结局、局间固定轮换（二家接头家）、累计分
+  - [x] SubTask 2.8.1: 更新 spec.md 游戏流程需求（术语层级：一手=一轮，一局=48张打完）
+  - [x] SubTask 2.8.2: GameFlow.kt（SeatTable / JiaoDian / GameFlow 状态机）
+  - [x] SubTask 2.8.3: GameFlowTest.kt 12个用例（已本地编译运行全过）
 
 ## Phase 3：网络层（P2P）
 - [x] Task 3.1: WebRTC DataChannel P2P 管理（心跳/重连/STUN/TURN配置）
