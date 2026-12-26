@@ -2,7 +2,7 @@ package com.niujiu.poker.core
 
 /**
  * 漏吃追踪器（A7）：前不吃后不打。
- * 记录错过吃牌机会的牌型组合，之后全程禁打，clear 才恢复。
+ * 记录错过吃牌机会的牌型组合，本局内禁打；不跨局，新一局开始时调用 clear() 重置。
  */
 class MissedEatTracker {
     private val bannedKeys = HashSet<String>()

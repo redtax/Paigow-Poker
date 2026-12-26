@@ -78,7 +78,7 @@
 - **A4 ZhangsiChecker**：桌面牌数 + 出牌数 ≤ 16
 - **A5 QiangtouDetector**：抢头出牌权检测（四道三/三道四/双龙保珠/八对十六朿）
 - **A6 XinziCalculator**：信子值与得分计算
-- **A7 MissedEatTracker**：漏吃追踪（前不吃后不打，全程不可恢复）
+- **A7 MissedEatTracker**：漏吃追踪（前不吃后不打，**整局内**不可恢复，不跨局；新一局开始时重置）
 - **A8 SitianTracker**：四天不破亮追踪
 - **A9 XianpaiValidator**：掀牌验证（上家扣牌 + 桌面≤11）
 - **A10 TiepaiCalculator**：上下八贴牌计算
